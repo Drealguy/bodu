@@ -14,8 +14,9 @@ Open http://localhost:3000, sign up using the invite code you set in `.env`, the
 
 ## How auth works
 
-- `SIGNUP_CODE` in your environment is a one-time invite code required to create an account. Share it only with your friend, in a different channel than the app itself.
-- Once you've both signed up, no one else can register without that code, and logins are per-person (bcrypt-hashed passwords).
+- The app auto-generates an invite code on first run (stored in `data/settings.json`). Once logged in, hit **Invite** to get a shareable link that pre-fills the code for your friend; you can regenerate the code any time, which invalidates the old one.
+- `SIGNUP_CODE` in your environment still works as an extra valid code if set, but is no longer required.
+- Once you've both signed up, no one else can register without the current code, and logins are per-person (bcrypt-hashed passwords).
 
 ## Data storage
 
@@ -32,8 +33,8 @@ Any host that runs a long-lived Node process works. Two straightforward options:
 
 1. Push this folder to a private GitHub repo.
 2. Create a new Web Service from that repo (Render) or a new project (Railway).
-3. Set environment variables: `SESSION_SECRET`, `SIGNUP_CODE`, `NODE_ENV=production`.
-4. Attach a **persistent volume/disk** mounted at `/app/data` and `/app/uploads` (Render calls this "Disk"; Railway has "Volumes"). Without this, uploads and chat history disappear on redeploy.
+3. Set environment variables: `SESSION_SECRET` (any long random string), `NODE_ENV=production`.
+4. Attach a **persistent volume/disk** (Render calls this "Disk"; Railway has "Volumes"), mount it somewhere like `/var/data`, and point the app at it with `DATA_DIR=/var/data/data` and `UPLOAD_DIR=/var/data/uploads`. Without this, chat history, streaks, and uploads disappear on every redeploy/restart. Note: this does not work on Vercel/Netlify — they are serverless and can't run the Socket.io server or keep files.
 5. Deploy. You'll get a public HTTPS URL to share with your friend.
 
 ### Option B: Any small VPS (e.g. a $5 droplet)

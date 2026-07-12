@@ -13,8 +13,7 @@ const store = require('./store');
 
 const PORT = process.env.PORT || 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-secret-change-me';
-const SIGNUP_CODE = process.env.SIGNUP_CODE || 'change-me';
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, 'uploads');
 const MAX_UPLOAD_MB = 50;
 
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -49,7 +48,10 @@ function requireAuth(req, res, next) {
 
 app.post('/api/register', (req, res) => {
   const { username, password, inviteCode } = req.body || {};
-  if (inviteCode !== SIGNUP_CODE) {
+  // Accept the app-generated code, plus the legacy env code if one is explicitly set
+  const validCodes = [store.getInviteCode()];
+  if (process.env.SIGNUP_CODE) validCodes.push(process.env.SIGNUP_CODE);
+  if (!validCodes.includes((inviteCode || '').trim())) {
     return res.status(403).json({ error: 'Invalid invite code' });
   }
   if (!username || !password || username.length < 2 || password.length < 6) {
@@ -125,28 +127,58 @@ app.post('/api/upload', requireAuth, upload.single('file'), (req, res) => {
   res.json(message);
 });
 
-// --- Task list ---
+// --- Task list + streak ---
+
+function broadcastTasks(tasks) {
+  io.emit('tasks', tasks);
+  io.emit('streak', store.getStreakData());
+}
+
+app.get('/api/users', requireAuth, (req, res) => {
+  res.json(store.getUsernames());
+});
+
+// --- Invite code (auto-generated, shareable from inside the app) ---
+
+app.get('/api/invite', requireAuth, (req, res) => {
+  res.json({ code: store.getInviteCode() });
+});
+
+app.post('/api/invite/regenerate', requireAuth, (req, res) => {
+  res.json({ code: store.regenerateInviteCode() });
+});
+
+app.get('/api/streak', requireAuth, (req, res) => {
+  res.json(store.getStreakData());
+});
 
 app.get('/api/tasks', requireAuth, (req, res) => {
   res.json(store.getTasks());
 });
 
 app.post('/api/tasks', requireAuth, (req, res) => {
-  const { text } = req.body || {};
+  const { text, owner } = req.body || {};
   const trimmed = (text || '').trim().slice(0, 500);
   if (!trimmed) return res.status(400).json({ error: 'Task text required' });
+
+  const usernames = store.getUsernames();
+  const taskOwner =
+    usernames.find((u) => u.toLowerCase() === String(owner || '').toLowerCase()) ||
+    req.session.username;
 
   const task = {
     id: crypto.randomUUID(),
     text: trimmed,
     completed: false,
+    owner: taskOwner,
+    date: store.todayKey(),
     createdBy: req.session.username,
     createdAt: Date.now(),
     completedBy: null,
     completedAt: null,
   };
   const tasks = store.addTask(task);
-  io.emit('tasks', tasks);
+  broadcastTasks(tasks);
   res.json(task);
 });
 
@@ -158,13 +190,13 @@ app.patch('/api/tasks/:id', requireAuth, (req, res) => {
     completedAt: completed ? Date.now() : null,
   });
   if (!tasks) return res.status(404).json({ error: 'Task not found' });
-  io.emit('tasks', tasks);
+  broadcastTasks(tasks);
   res.json({ ok: true });
 });
 
 app.delete('/api/tasks/:id', requireAuth, (req, res) => {
   const tasks = store.deleteTask(req.params.id);
-  io.emit('tasks', tasks);
+  broadcastTasks(tasks);
   res.json({ ok: true });
 });
 
@@ -215,6 +247,16 @@ io.on('connection', (socket) => {
     broadcastPresence();
   });
 });
+
+// When the day rolls over, push a fresh streak state to everyone online
+let lastDay = store.todayKey();
+setInterval(() => {
+  const now = store.todayKey();
+  if (now !== lastDay) {
+    lastDay = now;
+    io.emit('streak', store.getStreakData());
+  }
+}, 60 * 1000);
 
 httpServer.listen(PORT, () => {
   console.log(`bodu listening on port ${PORT}`);
