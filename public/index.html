@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>bodu</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="auth-screen" class="screen">
+    <div class="auth-card">
+      <div class="auth-visual">
+        <span class="visual-mark">✳</span>
+        <p class="visual-tagline">Chat, share files, and keep each other on track — your own private space, just for two.</p>
+      </div>
+
+      <div class="auth-form-panel">
+        <span class="visual-mark form-mark">✳</span>
+
+        <div id="login-panel">
+          <h1>Welcome back</h1>
+          <p class="auth-sub">Log in to keep chatting and tracking tasks together.</p>
+
+          <form id="login-form" class="auth-form">
+            <label>Username</label>
+            <input type="text" id="login-username" placeholder="Your username" autocomplete="username" required />
+            <label>Password</label>
+            <div class="password-field">
+              <input type="password" id="login-password" placeholder="Your password" autocomplete="current-password" required />
+              <button type="button" class="toggle-pw" data-target="login-password">👁</button>
+            </div>
+            <button type="submit" class="primary-btn">Log in</button>
+            <p class="error" id="login-error"></p>
+          </form>
+
+          <p class="switch-line">Don't have an account? <a href="#" id="tab-register">Sign up</a></p>
+        </div>
+
+        <div id="register-panel" class="hidden">
+          <h1>Create an account</h1>
+          <p class="auth-sub">You'll need the invite code your friend shared with you.</p>
+
+          <form id="register-form" class="auth-form">
+            <label>Username</label>
+            <input type="text" id="register-username" placeholder="Pick a username" autocomplete="username" required />
+            <label>Password</label>
+            <div class="password-field">
+              <input type="password" id="register-password" placeholder="6+ characters" autocomplete="new-password" required />
+              <button type="button" class="toggle-pw" data-target="register-password">👁</button>
+            </div>
+            <label>Invite code</label>
+            <input type="text" id="register-invite" placeholder="Invite code" required />
+            <button type="submit" class="primary-btn">Get started</button>
+            <p class="error" id="register-error"></p>
+          </form>
+
+          <p class="switch-line">Already have an account? <a href="#" id="tab-login">Log in</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-screen" class="screen hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">b</span>bodu</div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="tasks">
+          <span class="nav-icon">✅</span> Task List
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="me-card">
+          <span id="me-avatar" class="avatar"></span>
+          <span id="me" class="me-name"></span>
+        </div>
+        <button id="logout-btn">Log out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="tasks-view" class="view">
+        <header class="view-header">
+          <h2>Task List</h2>
+        </header>
+        <form id="task-form" class="task-form">
+          <input type="text" id="task-input" placeholder="Add a task for both of you..." autocomplete="off" />
+          <button type="submit">Add</button>
+        </form>
+        <div id="tasks" class="tasks"></div>
+      </section>
+    </main>
+
+    <aside class="chat-panel">
+      <header class="chat-header">
+        <h2>Chat</h2>
+        <span id="presence" class="presence"></span>
+      </header>
+      <div id="messages" class="messages"></div>
+      <form id="message-form" class="message-form">
+        <button type="button" id="file-btn" title="Send a file">📎</button>
+        <input type="file" id="file-input" hidden />
+        <input type="text" id="message-input" placeholder="Write a message..." autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
